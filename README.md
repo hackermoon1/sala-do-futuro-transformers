@@ -10,7 +10,7 @@
 
 **Documentação técnica do processo de consulta, interpretação e transformação de atividades da Sala do Futuro.**
 
-O projeto transforma os dados de uma atividade retornados pela API da Sala do Futuro em um mapa de respostas organizado por ID de questão. A ideia central é aproveitar a estrutura já presente nos dados da atividade e convertê-la para o formato esperado pelo sistema, tratando cada tipo de questão de maneira diferente.
+O projeto transforma os dados de uma atividade retornados pela API da Sala do Futuro em um mapa de respostas organizado por ID de questão.
 
 > **Importante:** o termo *Transformers* neste projeto se refere à transformação dos dados das atividades, não à arquitetura de redes neurais Transformer.
 
@@ -22,24 +22,32 @@ O projeto transforma os dados de uma atividade retornados pela API da Sala do Fu
 
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
 
+**As quatro etapas principais**
+
 </div>
 
-O funcionamento pode ser dividido em quatro etapas principais:
+1. **Consulta** — busca os dados completos da atividade na API da Sala do Futuro.
+2. **Interpretação** — percorre as questões retornadas e identifica o tipo de cada uma.
+3. **Transformação** — converte os dados de cada questão para o formato de resposta correspondente ao seu tipo.
+4. **Montagem** — reúne todas as respostas em um único objeto, utilizando o ID de cada questão como chave.
 
-1. **Consulta**: busca os dados completos da atividade na API da Sala do Futuro.
-2. **Interpretação**: percorre as questões retornadas e identifica o tipo de cada uma.
-3. **Transformação**: converte os dados de cada questão para o formato de resposta correspondente ao seu tipo.
-4. **Montagem**: reúne todas as respostas em um único objeto, utilizando o ID de cada questão como chave.
+<div align="center">
 
-O processo não precisa construir manualmente uma estrutura diferente para cada atividade. Ele trabalha com a estrutura das questões retornadas pela API e aplica a transformação correspondente ao tipo identificado.
+> O processo trabalha com a estrutura das questões retornadas pela API e aplica a transformação correspondente ao tipo identificado.  
+> Atividades diferentes podem ser processadas pelo mesmo mecanismo.
 
-Assim, atividades diferentes podem ser processadas pelo mesmo mecanismo, mesmo que tenham quantidades diferentes de questões ou combinações diferentes de tipos.
+</div>
 
 ## Consulta à API
 
-A API de consulta de gabaritos pode ser encontrada navegando em https://cmsp.ip.tv/. É possível consultar qualquer ID de atividade através dos modelos disponíveis, ou simplesmente trocando o ID da tarefa na URL.
+<div align="center">
 
-Exemplo de requisição (com token redigido):
+A API de consulta de gabaritos pode ser encontrada em **https://cmsp.ip.tv/**  
+É possível consultar qualquer ID de atividade trocando o número na URL.
+
+</div>
+
+### Exemplo de requisição
 
 ```bash
 curl --url "https://edusp-api.ip.tv/tms/task/104015667?with_grid=true&with_genre=true&with_target=true&with_questions=true&with_categories=true&with_publications=true&with_assessed_skills=true&with_question_skills=true&with_question_categories=true" \
@@ -59,13 +67,16 @@ curl --url "https://edusp-api.ip.tv/tms/task/104015667?with_grid=true&with_genre
   -H "x-dash-version: 1.1.1533"
 ```
 
-O cabeçalho `x-api-key` contém um **TOKEN JWT do professor**. O exemplo acima mostra apenas o início do token para demonstração.
+<div align="center">
 
-A requisição é do tipo `GET` e não possui corpo. Os dados da atividade são recebidos no corpo da resposta em JSON.
+> O cabeçalho `x-api-key` contém um **TOKEN JWT do professor**.  
+> O exemplo mostra apenas o início do token para demonstração.
+
+</div>
 
 ### Exemplo real de resposta da API
 
-Abaixo um trecho real da resposta para a atividade `104015667` (estrutura completa é bem maior, com dezenas de publicações e questões):
+Trecho real da resposta para a atividade `104015667`:
 
 ```json
 {
@@ -104,23 +115,30 @@ Abaixo um trecho real da resposta para a atividade `104015667` (estrutura comple
 }
 ```
 
-A resposta completa contém todos os campos da atividade (categorias, publicações, questões com enunciados em HTML, etc.). O processo de transformação trabalha principalmente com o array `questions`.
+<div align="center">
+
+> A resposta completa contém todos os campos da atividade.  
+> O processo de transformação trabalha principalmente com o array `questions`.
+
+</div>
 
 ### Autenticação e validade do token
 
-O acesso à API depende de um token JWT válido de professor. O token possui validade de aproximadamente **24 horas** a partir do momento exato em que foi criado. Por exemplo, se o token foi gerado às 12:00 do dia 01, ele permanece válido até às 12:00 do dia 02.
+<div align="center">
 
-Um JWT é composto por três partes separadas por pontos (Header.Payload.Signature). A validade efetiva deve ser verificada pela declaração `exp` no payload. Após a expiração, é necessário obter um novo token por meio do fluxo legítimo de autenticação.
+O token JWT do professor possui validade de aproximadamente **24 horas** a partir do momento exato em que foi criado.
 
-O acesso deve permanecer restrito às atividades que a conta autenticada tem autorização para consultar. Tokens não devem ser armazenados diretamente no código ou publicados.
+Exemplo: se gerado às 12:00 do dia 01 → válido até às 12:00 do dia 02.
+
+</div>
+
+Um JWT é composto por três partes (Header.Payload.Signature). A validade deve ser verificada pela declaração `exp` no payload.
 
 ## Estrutura Geral da Transformação
 
 Depois que a atividade é recebida, o processo percorre suas questões e identifica o tipo de cada uma.
 
 Cada questão possui um identificador próprio. Esse ID é utilizado como chave no objeto final.
-
-O resultado de cada transformação segue esta estrutura:
 
 ```json
 {
@@ -139,7 +157,12 @@ O resultado de cada transformação segue esta estrutura:
 | question_type | Tipo de questão identificado. |
 | answer | Resposta convertida para o formato correspondente ao tipo. |
 
-O campo `answer` não possui um formato único. Ele muda conforme o tipo da questão.
+<div align="center">
+
+> O campo `answer` não possui um formato único.  
+> Ele muda conforme o tipo da questão.
+
+</div>
 
 ## Transformações por Tipo de Questão
 
@@ -147,10 +170,10 @@ O campo `answer` não possui um formato único. Ele muda conforme o tipo da ques
 
 ### `single`
 
-Questões do tipo `single` utilizam alternativas. A transformação produz um objeto com índices numéricos representados como strings e valores booleanos.
+Questões do tipo `single` utilizam alternativas. A transformação produz um objeto com índices numéricos e valores booleanos.
 
-- `true`: alternativa marcada como resposta.
-- `false`: alternativa não marcada.
+- `true` → alternativa marcada como resposta
+- `false` → alternativa não marcada
 
 **Exemplo de saída:**
 
@@ -159,12 +182,7 @@ Questões do tipo `single` utilizam alternativas. A transformação produz um ob
   "512645254": {
     "question_id": 512645254,
     "question_type": "single",
-    "answer": {
-      "0": false,
-      "1": true,
-      "2": false,
-      "3": false
-    }
+    "answer": { "0": false, "1": true, "2": false, "3": false }
   }
 }
 ```
@@ -175,7 +193,7 @@ Questões do tipo `single` utilizam alternativas. A transformação produz um ob
 
 Questões do tipo `fill-words` utilizam palavras ou expressões para preencher lacunas.
 
-A transformação percorre `options.phrase`, seleciona os elementos cujo `type` é `select` e extrai o respectivo `value`. O resultado é um array de strings.
+A transformação percorre `options.phrase`, seleciona os elementos com `type: "select"` e extrai o `value`. O resultado é um array de strings.
 
 **Exemplo de saída:**
 
@@ -193,7 +211,7 @@ A transformação percorre `options.phrase`, seleciona os elementos cujo `type` 
 
 ### `true-false`
 
-Questões do tipo `true-false` são representadas por índices numéricos e valores booleanos. Cada índice corresponde a uma afirmação da questão.
+Questões do tipo `true-false` são representadas por índices numéricos e valores booleanos. Cada índice corresponde a uma afirmação.
 
 **Exemplo de saída:**
 
@@ -202,11 +220,7 @@ Questões do tipo `true-false` são representadas por índices numéricos e valo
   "512645256": {
     "question_id": 512645256,
     "question_type": "true-false",
-    "answer": {
-      "0": false,
-      "1": true,
-      "2": false
-    }
+    "answer": { "0": false, "1": true, "2": false }
   }
 }
 ```
@@ -217,23 +231,27 @@ Questões do tipo `true-false` são representadas por índices numéricos e valo
 
 Questões do tipo `text_ai` possuem uma resposta textual dissertativa.
 
-**Importante:** as respostas de `text_ai` geralmente **não vêm do gabarito** fornecido pela API da EDUSP. Elas precisam ser geradas à parte com base no contexto fornecido pela questão dissertativa, utilizando um motor externo de IA.
+<div align="center">
 
-Em alguns casos a pergunta dissertativa contém apenas uma imagem, que precisa ser interpretada primeiro (via modelo de visão ou etapa anterior de análise visual) para então gerar a resposta com base nela.
+> **Importante**  
+> As respostas de `text_ai` geralmente **não vêm do gabarito** da API da EDUSP.  
+> Elas precisam ser geradas à parte com um motor externo de IA, com base no contexto da questão.
 
-As questões dissertativas geralmente exigem respostas **diretas e que respondam exatamente o que foi perguntado**.
+> Em alguns casos a pergunta contém apenas uma imagem, que precisa ser interpretada primeiro antes de gerar a resposta.
 
-A resposta gerada está sujeita a revisão automatizada de IA, que pode ou não recusar a resposta se ela não atender aos critérios da atividade. Também pode haver revisão manual por um professor, que pode alterar a nota final da resposta do aluno.
+> As questões dissertativas exigem respostas **diretas e que respondam exatamente o que foi perguntado**.
 
-Em casos específicos, a tarefa pode ser anulada de forma automática ou através de revisão se for mais clara a confirmação de automação.
+> A resposta está sujeita a revisão automatizada de IA ou manual do professor, que pode alterar a nota ou anular a tarefa em casos de detecção de automação.
 
-A estrutura de saída utiliza um objeto com a chave `"0"`, cujo valor é o texto da resposta.
+</div>
+
+A estrutura de saída utiliza um objeto com a chave `"0"` contendo o texto.
 
 ---
 
 ### `order-sentences`
 
-Questões do tipo `order-sentences` trabalham com uma sequência de frases. A transformação percorre `options.sentences` e extrai o campo `value` de cada elemento, formando um array ordenado.
+Questões do tipo `order-sentences` trabalham com sequência de frases. A transformação extrai o campo `value` de cada item em `options.sentences`, formando um array ordenado.
 
 ---
 
@@ -245,7 +263,7 @@ Questões do tipo `fill-letters` utilizam a resposta associada à estrutura `opt
 
 ### `cloud`
 
-Questões do tipo `cloud` podem apresentar os elementos em `options.ids` ou `options.words`. Utiliza-se `ids` quando disponível, caso contrário utiliza-se `words`.
+Questões do tipo `cloud` podem apresentar os elementos em `options.ids` ou `options.words`. Utiliza-se `ids` quando disponível; caso contrário, utiliza-se `words`.
 
 ---
 
@@ -271,11 +289,17 @@ Para outros formatos, percorre-se as propriedades de `options` e utiliza-se o ca
 
 O processo acompanha informações sobre o processamento, como a quantidade de questões processadas e se todas as respostas válidas foram encontradas.
 
-Questões dos tipos `info` e `section` são filtradas, pois não representam questões que precisam receber uma resposta.
+<div align="center">
 
-Também é feita verificação se uma resposta está vazia (null, texto vazio, array vazio, objeto com todos os valores false, etc.) antes de considerá-la válida.
+> Questões dos tipos `info` e `section` são filtradas, pois não precisam de resposta.
+
+> Também é feita verificação se uma resposta está vazia (null, texto vazio, array vazio, objeto com todos os valores false, etc.) antes de considerá-la válida.
+
+</div>
 
 ## Limitações e Observações
+
+<div align="center">
 
 - Nem todos os tipos possuem a mesma estrutura de resposta.
 - Tipos não previstos podem exigir uma transformação específica.
@@ -283,6 +307,8 @@ Também é feita verificação se uma resposta está vazia (null, texto vazio, a
 - Questões dissertativas dependem de geração textual externa e podem depender de interpretação de imagem.
 - A existência de uma resposta no objeto final não garante sua aceitação ou pontuação.
 - O token de autenticação precisa estar válido e ter autorização para consultar a atividade.
+
+</div>
 
 ## Resumo Técnico
 
@@ -297,6 +323,10 @@ Também é feita verificação se uma resposta está vazia (null, texto vazio, a
 | cloud | options.ids ou options.words | Estrutura de IDs ou palavras |
 | Outros | Propriedades de options e seus campos answer | Objeto de respostas com fallback booleano |
 
+<div align="center">
+
 O resultado é um objeto que reúne as respostas de toda a atividade, identificadas individualmente pelo ID de cada questão.
 
-Essa abordagem permite que o mesmo mecanismo processe atividades com diferentes quantidades de questões e diferentes combinações de tipos, sem precisar conhecer previamente a composição de cada atividade.
+Essa abordagem permite processar atividades com diferentes quantidades de questões e diferentes combinações de tipos, sem precisar conhecer previamente a composição de cada uma.
+
+</div>
