@@ -63,6 +63,49 @@ O cabeçalho `x-api-key` contém um **TOKEN JWT do professor**. O exemplo acima 
 
 A requisição é do tipo `GET` e não possui corpo. Os dados da atividade são recebidos no corpo da resposta em JSON.
 
+### Exemplo real de resposta da API
+
+Abaixo um trecho real da resposta para a atividade `104015667` (estrutura completa é bem maior, com dezenas de publicações e questões):
+
+```json
+{
+  "id": 104015667,
+  "type": "model",
+  "title": "Tarefa 10: Comparar documentos legais e normativos",
+  "score": 60,
+  "question_count": 12,
+  "questions": [
+    {
+      "id": 484772145,
+      "type": "info",
+      "statement": "<h2>💡Introdução</h2>"
+    },
+    {
+      "id": 484778800,
+      "type": "single",
+      "statement": "De acordo com o vídeo, qual é o principal objetivo do ECA?",
+      "options": {
+        "0": { "answer": false, "statement": "A) Substituir a Constituição..." },
+        "1": { "answer": true, "statement": "B) Garantir os direitos previstos na Constituição..." },
+        "2": { "answer": false, "statement": "C) Estabelecer regras apenas para as escolas..." },
+        "3": { "answer": false, "statement": "D) Proibir que crianças e adolescentes trabalhem..." }
+      }
+    },
+    {
+      "id": 484780141,
+      "type": "cloud",
+      "statement": "Ordene as palavras para formar a frase que melhor define o que o ECA estabelece.",
+      "options": {
+        "ids": ["Estabelece", "os", "direitos", "e", "a", "proteção", "de", "crianças", "e", "adolescentes", "no", "Brasil."],
+        "words": ["Brasil.", "a", "crianças", "e", "de", "Estabelece", "e", "proteção", "os", "direitos", "adolescentes", "no"]
+      }
+    }
+  ]
+}
+```
+
+A resposta completa contém todos os campos da atividade (categorias, publicações, questões com enunciados em HTML, etc.). O processo de transformação trabalha principalmente com o array `questions`.
+
 ### Autenticação e validade do token
 
 O acesso à API depende de um token JWT válido de professor. O token possui validade de aproximadamente **24 horas** a partir do momento exato em que foi criado. Por exemplo, se o token foi gerado às 12:00 do dia 01, ele permanece válido até às 12:00 do dia 02.
@@ -100,24 +143,77 @@ O campo `answer` não possui um formato único. Ele muda conforme o tipo da ques
 
 ## Transformações por Tipo de Questão
 
-### single
+---
+
+### `single`
 
 Questões do tipo `single` utilizam alternativas. A transformação produz um objeto com índices numéricos representados como strings e valores booleanos.
 
 - `true`: alternativa marcada como resposta.
 - `false`: alternativa não marcada.
 
-### fill-words
+**Exemplo de saída:**
+
+```json
+{
+  "512645254": {
+    "question_id": 512645254,
+    "question_type": "single",
+    "answer": {
+      "0": false,
+      "1": true,
+      "2": false,
+      "3": false
+    }
+  }
+}
+```
+
+---
+
+### `fill-words`
 
 Questões do tipo `fill-words` utilizam palavras ou expressões para preencher lacunas.
 
 A transformação percorre `options.phrase`, seleciona os elementos cujo `type` é `select` e extrai o respectivo `value`. O resultado é um array de strings.
 
-### true-false
+**Exemplo de saída:**
+
+```json
+{
+  "512645255": {
+    "question_id": 512645255,
+    "question_type": "fill-words",
+    "answer": ["ELES", "NÓS"]
+  }
+}
+```
+
+---
+
+### `true-false`
 
 Questões do tipo `true-false` são representadas por índices numéricos e valores booleanos. Cada índice corresponde a uma afirmação da questão.
 
-### text_ai
+**Exemplo de saída:**
+
+```json
+{
+  "512645256": {
+    "question_id": 512645256,
+    "question_type": "true-false",
+    "answer": {
+      "0": false,
+      "1": true,
+      "2": false
+    }
+  }
+}
+```
+
+---
+
+### `text_ai`
 
 Questões do tipo `text_ai` possuem uma resposta textual dissertativa.
 
@@ -133,17 +229,25 @@ Em casos específicos, a tarefa pode ser anulada de forma automática ou atravé
 
 A estrutura de saída utiliza um objeto com a chave `"0"`, cujo valor é o texto da resposta.
 
-### order-sentences
+---
+
+### `order-sentences`
 
 Questões do tipo `order-sentences` trabalham com uma sequência de frases. A transformação percorre `options.sentences` e extrai o campo `value` de cada elemento, formando um array ordenado.
 
-### fill-letters
+---
+
+### `fill-letters`
 
 Questões do tipo `fill-letters` utilizam a resposta associada à estrutura `options.answer`.
 
-### cloud
+---
+
+### `cloud`
 
 Questões do tipo `cloud` podem apresentar os elementos em `options.ids` ou `options.words`. Utiliza-se `ids` quando disponível, caso contrário utiliza-se `words`.
+
+---
 
 ### Tipos adicionais
 
