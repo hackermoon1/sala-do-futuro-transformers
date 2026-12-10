@@ -73,7 +73,7 @@ O acesso deve permanecer restrito às atividades que a conta autenticada tem aut
 
 ## Estrutura Geral da Transformação
 
-Depois que a atividade é recebida, o código percorre suas questões e identifica o tipo de cada uma.
+Depois que a atividade é recebida, o processo percorre suas questões e identifica o tipo de cada uma.
 
 Cada questão possui um identificador próprio. Esse ID é utilizado como chave no objeto final.
 
@@ -93,7 +93,7 @@ O resultado de cada transformação segue esta estrutura:
 |-------|---------|
 | ID_DA_QUESTAO | Chave que identifica a questão no mapa de respostas. |
 | question_id | Identificador original da questão. |
-| question_type | Tipo de questão identificado pelo código. |
+| question_type | Tipo de questão identificado. |
 | answer | Resposta convertida para o formato correspondente ao tipo. |
 
 O campo `answer` não possui um formato único. Ele muda conforme o tipo da questão.
@@ -135,19 +135,19 @@ A estrutura de saída utiliza um objeto com a chave `"0"`, cujo valor é o texto
 
 ### order-sentences
 
-Questões do tipo `order-sentences` trabalham com uma sequência de frases. A transformação percorre `q.options.sentences` e extrai o campo `value` de cada elemento, formando um array ordenado.
+Questões do tipo `order-sentences` trabalham com uma sequência de frases. A transformação percorre `options.sentences` e extrai o campo `value` de cada elemento, formando um array ordenado.
 
 ### fill-letters
 
-Questões do tipo `fill-letters` utilizam a resposta associada à estrutura `q.options.answer`.
+Questões do tipo `fill-letters` utilizam a resposta associada à estrutura `options.answer`.
 
 ### cloud
 
-Questões do tipo `cloud` podem apresentar os elementos em `q.options.ids` ou `q.options.words`. O código utiliza `ids` quando disponível, caso contrário utiliza `words`.
+Questões do tipo `cloud` podem apresentar os elementos em `options.ids` ou `options.words`. Utiliza-se `ids` quando disponível, caso contrário utiliza-se `words`.
 
 ### Tipos adicionais
 
-Para outros formatos, o código percorre as propriedades de `options` e utiliza o campo `answer` de cada uma (com fallback para `false`).
+Para outros formatos, percorre-se as propriedades de `options` e utiliza-se o campo `answer` de cada uma (com fallback para `false`).
 
 ## Exemplos Reais de Resultados Completos
 
@@ -165,24 +165,11 @@ Para outros formatos, o código percorre as propriedades de `options` e utiliza 
 
 ## Controle de Respostas e Conclusão do Processamento
 
-| Propriedade | Finalidade |
-|-------------|------------|
-| answersMap | Reúne as respostas por ID de questão. |
-| questionCount | Registra a quantidade de questões processadas. |
-| complete | Indica se o processamento encontrou respostas válidas para todas as questões consideradas. |
-| fromCache | Indica a reutilização de dados previamente disponíveis. |
-| questionIds | Mantém os identificadores das questões processadas. |
-| pendentesIA | Reúne respostas de IA pendentes de persistência. |
+O processo acompanha informações sobre o processamento, como a quantidade de questões processadas e se todas as respostas válidas foram encontradas.
 
-Questões dos tipos `info` e `section` são filtradas.
+Questões dos tipos `info` e `section` são filtradas, pois não representam questões que precisam receber uma resposta.
 
-O código verifica se uma resposta está vazia (null, texto vazio, array vazio, objeto com todos os valores false, etc.) antes de considerá-la válida.
-
-## Cache e Prevenção de Processamento Duplicado
-
-- Cache persistente via `buscarAi(taskId, q.id)` para reutilizar respostas dissertativas.
-- `resolverUmaVez` evita resoluções simultâneas da mesma atividade.
-- Persistência das respostas de IA após aceitação do envio (`persistirAposAceite`).
+Também é feita verificação se uma resposta está vazia (null, texto vazio, array vazio, objeto com todos os valores false, etc.) antes de considerá-la válida.
 
 ## Limitações e Observações
 
@@ -207,3 +194,5 @@ O código verifica se uma resposta está vazia (null, texto vazio, array vazio, 
 | Outros | Propriedades de options e seus campos answer | Objeto de respostas com fallback booleano |
 
 O resultado é um objeto que reúne as respostas de toda a atividade, identificadas individualmente pelo ID de cada questão.
+
+Essa abordagem permite que o mesmo mecanismo processe atividades com diferentes quantidades de questões e diferentes combinações de tipos, sem precisar conhecer previamente a composição de cada atividade.
