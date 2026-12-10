@@ -330,3 +330,15 @@ O resultado é um objeto que reúne as respostas de toda a atividade, identifica
 Essa abordagem permite processar atividades com diferentes quantidades de questões e diferentes combinações de tipos, sem precisar conhecer previamente a composição de cada uma.
 
 </div>
+
+<details>
+<summary>📎 Créditos</summary>
+
+<div align="center">
+
+**Desenvolvedor:** [hackermoon1](https://github.com/hackermoon1)  
+**Discord:** [Moon Scripts](https://discord.com/invite/moonscripts)
+
+</div>
+
+</details>
