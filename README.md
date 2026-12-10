@@ -331,14 +331,11 @@ Essa abordagem permite processar atividades com diferentes quantidades de quest�
 
 </div>
 
-<details>
-<summary>📎 Créditos</summary>
-
 <div align="center">
+
+---
 
 **Desenvolvedor:** [hackermoon1](https://github.com/hackermoon1)  
 **Discord:** [Moon Scripts](https://discord.com/invite/moonscripts)
 
 </div>
-
-</details>
