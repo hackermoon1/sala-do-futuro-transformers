@@ -26,10 +26,10 @@ O projeto transforma os dados de uma atividade retornados pela API da Sala do Fu
 
 </div>
 
-1. **Consulta** — busca os dados completos da atividade na API da Sala do Futuro.
-2. **Interpretação** — percorre as questões retornadas e identifica o tipo de cada uma.
-3. **Transformação** — converte os dados de cada questão para o formato de resposta correspondente ao seu tipo.
-4. **Montagem** — reúne todas as respostas em um único objeto, utilizando o ID de cada questão como chave.
+1. **Consulta**: busca os dados completos da atividade na API da Sala do Futuro.
+2. **Interpretação**: percorre as questões retornadas e identifica o tipo de cada uma.
+3. **Transformação**: converte os dados de cada questão para o formato de resposta correspondente ao seu tipo.
+4. **Montagem**: reúne todas as respostas em um único objeto, utilizando o ID de cada questão como chave.
 
 <div align="center">
 
